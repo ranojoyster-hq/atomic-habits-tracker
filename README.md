@@ -20,7 +20,7 @@ A web app cannot schedule its own phone alerts. **App, Daily reminders** makes a
 
 ## Feedback
 
-Please [open an issue](https://github.com/ranojoyster-hq/atomic-habits-tracker/issues) for bugs and ideas.
+Please [open an issue](https://github.com/ranojoyster-hq/habit-stack-tracker/issues) for bugs and ideas.
 
 ## Files
 
