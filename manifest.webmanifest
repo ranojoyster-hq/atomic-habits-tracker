@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Atomic Habits Tracker",
-  "short_name": "Habits",
-  "description": "Track your habits the Atomic Habits way. Works offline. Your data stays on your device.",
+  "name": "Habit Stack Tracker",
+  "short_name": "Habit Stack",
+  "description": "A simple habit tracker inspired by Atomic Habits. Works offline. Your data stays on your device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

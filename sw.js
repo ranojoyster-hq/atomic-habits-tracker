@@ -1,6 +1,6 @@
 /* Atomic Habits Tracker service worker.
    Bump VERSION when you change any app file so installed copies refresh. */
-const VERSION = 'ah-v1';
+const VERSION = 'ah-v2';
 const FONTS = 'ah-fonts';
 const SHELL = [
   './',

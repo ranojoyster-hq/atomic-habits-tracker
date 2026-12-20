@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Atomic Habits Tracker</title>
+<title>Habit Stack Tracker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F5F1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E1613" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Habits">
+<meta name="apple-mobile-web-app-title" content="Habit Stack">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Track your habits the Atomic Habits way. Works offline. Your data stays on your device.">
+<meta name="description" content="A simple habit tracker inspired by Atomic Habits. Works offline. Your data stays on your device.">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,11 +189,14 @@ details.pl[open]>summary::after{content:"\2013"}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current="page"]{color:var(--accent);background:var(--good-bg)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+.setup .tabs{display:none}
+.setup .wrap{padding-bottom:40px}
+.chips .chip:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div class="brand">Atomic Habits Tracker</div><div class="status" id="status" aria-live="polite"></div></div>
+  <div class="top"><div class="brand">Habit Stack Tracker</div><div class="status" id="status" aria-live="polite"></div></div>
   <main id="main"></main>
 </div>
 <nav class="tabs" aria-label="Sections">
@@ -222,78 +225,81 @@ var today=midnight();
 var diffDays=function(a,b){return Math.round((a-b)/86400000)};
 
 /* ---------- defaults ---------- */
-function defaultHabits(){return [
- {id:'read',name:'Read',sub:'Every morning',kind:'daily',when:'Morning',miniOK:true,miniLabel:'Just one page',
-  identity:'I am a reader.',
-  intention:{action:'read for 15 minutes',time:'right after my morning drink',place:'my usual chair'},
-  stack:{after:'I pour my morning tea or coffee',will:'open my book and read'},
-  twoMin:'Read one page.',
-  obvious:'Keep the book on the seat or counter where my morning drink gets made.',
-  attractive:'Only enjoy the good morning drink while I read.',
-  easy:'Bookmark in place. Phone charges in another room.',
-  satisfying:'Tick the tracker the moment I close the book.'},
- {id:'fast',name:'12-hour fast',sub:'Log it when you break the fast',kind:'daily',when:'Morning',miniOK:true,miniLabel:'Partial fast',
-  identity:'I am someone who gives my body a rest at night.',
-  intention:{action:'close the kitchen for 12 hours',time:'right after dinner',place:'at home'},
-  stack:{after:'I finish dinner',will:'brush my teeth and switch off the kitchen light'},
-  twoMin:'Close the kitchen after dinner and note the time.',
-  obvious:'Set a daily "kitchen closed" alarm on my phone.',
-  attractive:'Make herbal tea or warm water the closing ritual.',
-  easy:'Plan dinner early enough that the fast ends before my morning.',
-  satisfying:'Log it the morning I break the fast and watch the streak grow.'},
- {id:'bus',name:'Office bus',sub:'Instead of the car, Mon to Fri',kind:'weekday',when:'Through the day',miniOK:false,
-  identity:'I am someone who leaves the car at home.',
-  intention:{action:'take the office bus',time:'on every office day',place:'from my regular stop'},
-  stack:{after:'I zip up my work bag',will:'walk to the bus stop'},
-  twoMin:'Check the bus time the night before.',
-  obvious:'Bus pass and ID live in the work bag by the door.',
-  attractive:'Use the ride for a podcast or an audiobook the car does not allow.',
-  easy:'Know the bus time. Car keys stay in the drawer on office days.',
-  satisfying:'Tick it on arrival and watch the car-free streak grow.'},
- {id:'swim',name:'Swim',sub:'Twice a week',kind:'weekly',target:2,days:[0,3],when:'Through the day',miniOK:false,
-  identity:'I am a swimmer.',
-  intention:{action:'swim for 30 minutes',time:'on my two planned days',place:'the pool'},
-  stack:{after:'I finish work on a swim day',will:'head straight to the pool'},
-  twoMin:'Pack the swim bag and get in the water for two minutes.',
-  obvious:'Swim bag packed the night before and kept by the door.',
-  attractive:'Save a favourite podcast for the walk or ride to the pool.',
-  easy:'One bag with everything in it. Same two slots every week.',
-  satisfying:'Log the session straight after, while it feels good.'},
- {id:'cycle',name:'Cycle',sub:'Twice a week',kind:'weekly',target:2,days:[2,5],when:'Through the day',miniOK:false,
-  identity:'I am a cyclist.',
-  intention:{action:'cycle for 40 minutes',time:'on my two planned days',place:'my usual route'},
-  stack:{after:'I finish my morning read on a ride day',will:'change into my cycling kit'},
-  twoMin:'Put the helmet on and roll out for two minutes.',
-  obvious:'Bike by the door with tyres pumped.',
-  attractive:'Pick a new route or a new playlist for each ride.',
-  easy:'Kit laid out the night before. No setup needed on the day.',
-  satisfying:'Log the ride when I get back and note how I feel.'},
- {id:'namkeen',name:'No namkeen',sub:'Confirm each night',kind:'daily',when:'Tonight',avoid:true,miniOK:false,
-  identity:'I am someone who does not snack on namkeen.',
-  intention:{action:'skip namkeen',time:'when snack time comes',place:'at home and at the office'},
-  stack:{after:'snack time arrives',will:'drink water first and pick a planned alternative'},
-  twoMin:'',
-  obvious:'No namkeen at home or on my desk.',
-  attractive:'Say the cost out loud: it is a vote against who I am becoming.',
-  easy:'Ask family and colleagues not to put it within reach. Keep nuts or fruit ready instead.',
-  satisfying:'Tick every clean night and tell a friend my streak.'},
- {id:'sweet',name:'No sweets',sub:'Confirm each night',kind:'daily',when:'Tonight',avoid:true,miniOK:false,
-  identity:'I am someone who does not need sweets as a reward.',
-  intention:{action:'skip sweets',time:'after meals and at tea time',place:'at home and at the office'},
-  stack:{after:'I finish lunch or dinner',will:'have water or unsweetened tea instead'},
-  twoMin:'',
-  obvious:'No sweets stocked at home. Decline office treats politely.',
-  attractive:'Pause ten seconds and remember why I started.',
-  easy:'Avoid the sweet counter on my way. Carry something else to eat.',
-  satisfying:'Report the streak to my accountability partner each week.'}
-];}
-function defaultState(){
-  var hs=defaultHabits();
-  return {v:1,start:key(today),updated:0,habits:hs,log:{},
-    scorecard:hs.map(function(h){return {id:'sc-'+h.id,text:h.name+(h.avoid?' (avoided)':''),mark:'+'}}),
-    contract:{commit:'I will log every habit each day. I will swim twice and cycle twice a week, read every morning, take the office bus, keep my 12-hour fast, and skip namkeen and sweets.',consequence:'',partner:'',signed:''},
-    reviews:{}};
+/* ---------- starter packs ---------- */
+var ISSUES='https://github.com/ranojoyster-hq/atomic-habits-tracker/issues';
+var DEF_REMIND={morning:'07:00',evening:'20:00'};
+var PACKS=[
+ {id:'health',name:'Health and fitness',items:[
+  {id:'walk',name:'Walk 20 minutes',kind:'daily',when:'Morning',mini:'Just step outside',idn:'I am someone who moves every day.',two:'Put on my shoes and step outside.',act:'walk for 20 minutes',time:'right after my morning tea',place:'around my neighbourhood',aft:'I finish my morning tea or coffee',will:'put on my walking shoes',ob:'Keep walking shoes by the door.',at:'Save a favourite podcast or a call with a friend for the walk.',ea:'Same route every day, so there is nothing to plan.',sa:'Tick it as soon as I am back.'},
+  {id:'workout',name:'Workout',kind:'weekly',target:3,days:[0,2,4],when:'Through the day',idn:'I am someone who trains.',two:'Change into my workout clothes.',act:'work out for 30 minutes',time:'on my planned days',place:'at home or the gym',aft:'I get home on a workout day',will:'change into my workout clothes',ob:'Lay out my workout clothes the night before.',at:'Keep a playlist or show I only enjoy during workouts.',ea:'Keep the session short and the same each time.',sa:'Log it straight after and notice how I feel.'},
+  {id:'stretch',name:'Stretch 5 minutes',kind:'daily',when:'Tonight',mini:'Just one stretch',idn:'I am someone who looks after my body.',two:'Touch my toes once.',act:'stretch for five minutes',time:'before bed',place:'in my bedroom',aft:'I brush my teeth at night',will:'stretch for five minutes',ob:'Leave a mat or towel on the floor in the evening.',at:'Play calming music while I stretch.',ea:'Three simple stretches, always in the same order.',sa:'Tick it before I get into bed.'},
+  {id:'water',name:'Drink enough water',kind:'daily',when:'Through the day',mini:'At least one glass',idn:'I am someone who stays hydrated.',two:'Drink one glass of water.',act:'drink a glass of water',time:'as soon as I wake up',place:'in the kitchen',aft:'I wake up',will:'drink a glass of water',ob:'Keep a full bottle on my desk or in my bag.',at:'Add lemon or mint to make it nicer.',ea:'Fill the bottle once in the morning and once at lunch.',sa:'Tick it when the bottle is empty.'},
+  {id:'sleep',name:'Sleep on time',kind:'daily',when:'Tonight',mini:'Phone away on time',idn:'I am someone who protects my sleep.',two:'Put my phone on charge away from the bed.',act:'switch off the lights',time:'at my fixed bedtime',place:'in my bedroom',aft:'I put my phone on charge for the night',will:'switch off the lights',ob:'Set a daily bedtime alarm as the cue.',at:'Keep the bedroom cool and dark, a place I look forward to.',ea:'Charge the phone outside the bedroom.',sa:'Tick it and enjoy waking up rested.'}
+ ]},
+ {id:'mind',name:'Mind and learning',items:[
+  {id:'read',name:'Read',kind:'daily',when:'Morning',mini:'Just one page',idn:'I am a reader.',two:'Read one page.',act:'read for 15 minutes',time:'right after my morning drink',place:'in my usual chair',aft:'I pour my morning tea or coffee',will:'open my book and read',ob:'Keep the book where my morning drink gets made.',at:'Enjoy the first cup only while I read.',ea:'Bookmark in place and phone charging in another room.',sa:'Tick it the moment I close the book.'},
+  {id:'meditate',name:'Meditate 5 minutes',kind:'daily',when:'Morning',mini:'Three slow breaths',idn:'I am someone who takes a pause.',two:'Take three slow breaths.',act:'sit quietly for five minutes',time:'right after I wake up',place:'on my bed or a chair',aft:'I finish brushing my teeth',will:'sit and breathe for five minutes',ob:'Leave a cushion or chair ready.',at:'Light a lamp or incense as a calming ritual.',ea:'Use a five-minute timer so there is nothing to decide.',sa:'Tick it and notice how calm I feel.'},
+  {id:'journal',name:'Journal',kind:'daily',when:'Tonight',mini:'One sentence',idn:'I am someone who reflects.',two:'Write one sentence about today.',act:'write a few lines',time:'before bed',place:'at my desk or in bed',aft:'I finish dinner',will:'write a few lines in my journal',ob:'Keep the notebook and pen on my pillow or desk.',at:'Use a pen and notebook I enjoy.',ea:'Answer one prompt only: what went well today?',sa:'Tick it and watch the pages add up.'},
+  {id:'language',name:'Practise a language',kind:'daily',when:'Through the day',mini:'One flashcard',idn:'I am someone who keeps learning.',two:'Do one flashcard.',act:'practise for ten minutes',time:'during a break',place:'wherever I am',aft:'I sit down for my tea break',will:'open my language app',ob:'Put the app on my phone home screen.',at:'Learn with songs or shows I like in that language.',ea:'Ten minutes is enough. Stop on time.',sa:'Tick it and keep the streak alive.'},
+  {id:'nophone',name:'No phone for the first hour',kind:'daily',avoid:true,when:'Morning',idn:'I am someone who starts the day on my own terms.',act:'keep my phone away',time:'for the first hour after waking',place:'at home',aft:'I wake up',will:'leave my phone on charge outside the bedroom',ob:'Charge the phone in another room so it is out of sight.',at:'Remind myself that the first hour sets the tone for the day.',ea:'Use a normal alarm clock instead of the phone.',sa:'Tick it each morning and enjoy the calm start.'}
+ ]},
+ {id:'work',name:'Work and focus',items:[
+  {id:'planday',name:'Plan the day',kind:'weekday',when:'Morning',mini:'Just the top task',idn:'I am someone who starts with a plan.',two:'Write down the one most important task.',act:'write my top three tasks',time:'when I sit down to work',place:'at my desk',aft:'I open my laptop',will:'write my top three tasks',ob:'Keep a notebook open on my desk.',at:'Cross things off with a pen I like.',ea:'Three tasks only, no more.',sa:'Tick it and enjoy crossing items off.'},
+  {id:'deepwork',name:'Deep work block',kind:'weekday',when:'Through the day',mini:'A short block',idn:'I am someone who does focused work.',two:'Work on the hardest task for two minutes.',act:'work without interruptions for 60 minutes',time:'at my best hour of the day',place:'at my desk',aft:'I finish my planning',will:'start a 60-minute focus timer',ob:'Block the time on my calendar.',at:'Reward the block with a short walk or a chai.',ea:'Close extra tabs and silence notifications before I start.',sa:'Tick it and note what I finished.'},
+  {id:'lunch',name:'Lunch away from my desk',kind:'weekday',when:'Through the day',mini:'A short break',idn:'I am someone who takes real breaks.',two:'Stand up and leave my seat for two minutes.',act:'eat lunch away from my desk',time:'at lunch time',place:'in the canteen or outside',aft:'it is lunch time',will:'leave my desk with my lunch',ob:'Set a daily lunch alarm.',at:'Eat with a colleague or a friend.',ea:'Keep my laptop closed during lunch.',sa:'Tick it and notice my afternoon energy.'},
+  {id:'shutdown',name:'Shut down work on time',kind:'weekday',when:'Tonight',mini:'Wrote tomorrow’s task',idn:'I am someone who knows when to stop.',two:'Write tomorrow’s top task.',act:'close my laptop and stop work',time:'at my set finishing time',place:'at my desk',aft:'I write tomorrow’s top task',will:'close my laptop',ob:'Set a daily alarm for finishing time.',at:'Plan something I enjoy right after work.',ea:'Write a two-line handover note so I can switch off.',sa:'Tick it and enjoy a free evening.'},
+  {id:'weekreview',name:'Weekly review',kind:'weekly',target:1,days:[6],when:'Tonight',idn:'I am someone who reviews and improves.',two:'Write one line about the week.',act:'review my week for 15 minutes',time:'on Sunday evening',place:'at my desk',aft:'I finish Sunday dinner',will:'open my review notes',ob:'Block Sunday evening on my calendar.',at:'Make a cup of tea and treat it as my planning ritual.',ea:'Use three questions: what worked, what did not, what changes?',sa:'Tick it and start the week with a clear head.'}
+ ]},
+ {id:'avoid',name:'Avoid and cut down',items:[
+  {id:'nosweets',name:'Skip sweets and mithai',kind:'daily',avoid:true,when:'Tonight',idn:'I am someone who does not need sweets as a reward.',act:'skip sweets',time:'after meals and at tea time',place:'at home and at the office',aft:'I finish lunch or dinner',will:'have water or unsweetened tea instead',ob:'Keep no sweets at home or on my desk. Decline office treats politely.',at:'Pause for ten seconds and remember why I started.',ea:'Keep fruit or nuts ready so there is an easy alternative.',sa:'Tick every clear day and tell a friend my streak.'},
+  {id:'nofried',name:'Skip namkeen and fried snacks',kind:'daily',avoid:true,when:'Tonight',idn:'I am someone who snacks on purpose.',act:'skip fried snacks',time:'when snack time comes',place:'at home and at the office',aft:'snack time arrives',will:'drink water first and pick a planned alternative',ob:'Keep none at home or on my desk.',at:'Say the cost out loud: it is a vote against who I am becoming.',ea:'Ask family and colleagues not to put it within reach. Keep roasted chana or fruit ready.',sa:'Tick every clear night and watch the streak grow.'},
+  {id:'nolatecaf',name:'No chai or coffee after 4 pm',kind:'daily',avoid:true,when:'Tonight',idn:'I am someone who guards my sleep.',act:'skip caffeine',time:'after 4 pm',place:'at home and at work',aft:'it is 4 pm',will:'switch to water or herbal tea',ob:'Do not keep chai or coffee within reach in the evening.',at:'Remind myself that better sleep gives me more energy tomorrow.',ea:'Keep herbal tea ready as the evening drink.',sa:'Tick every clear day and notice how I sleep.'},
+  {id:'noscroll',name:'No scrolling in bed',kind:'daily',avoid:true,when:'Tonight',idn:'I am someone who ends the day calmly.',act:'keep my phone away',time:'once I am in bed',place:'in my bedroom',aft:'I get into bed',will:'leave my phone on the charger across the room',ob:'Charge the phone across the room, out of sight.',at:'Replace it with something I enjoy, like a book or soft music.',ea:'Log out of the apps I scroll most, so opening them takes effort.',sa:'Tick it in the morning and watch the streak grow.'},
+  {id:'noimpulse',name:'No impulse purchases',kind:'daily',avoid:true,when:'Tonight',idn:'I am someone who spends on purpose.',act:'wait 24 hours before buying',time:'when I feel like buying something',place:'online or in shops',aft:'I feel the urge to buy something unplanned',will:'add it to a wish list and wait 24 hours',ob:'Remove saved cards and shopping apps from my phone home screen.',at:'Picture what the money could do instead.',ea:'Unsubscribe from sale emails and notifications.',sa:'Tick every clear day and watch the savings add up.'}
+ ]}
+];
+var TPL={};PACKS.forEach(function(p){p.items.forEach(function(t){TPL[t.id]=t})});
+function mkHabit(t){
+  var kind=t.kind||'daily';
+  var h={id:t.id,name:t.name,kind:kind,when:t.when,avoid:!!t.avoid,touched:false,since:key(today),
+    miniOK:!t.avoid&&kind!=='weekly'&&!!t.two,miniLabel:t.mini||'Short version',
+    identity:t.idn,intention:{action:t.act,time:t.time,place:t.place},stack:{after:t.aft||'',will:t.will||''},
+    twoMin:t.avoid?'':(t.two||''),obvious:t.ob,attractive:t.at,easy:t.ea,satisfying:t.sa};
+  if(kind==='weekly'){h.target=t.target||2;h.days=(t.days||[]).slice()}
+  if(kind==='days'){h.days=(t.days||[0,2,4]).slice()}
+  h.sub=h.avoid?'Confirm each night':freqLabel(h);
+  return h;
 }
+function mkCustom(name,id){
+  return {id:id,name:name,kind:'daily',when:'Morning',avoid:false,custom:true,touched:true,miniOK:false,miniLabel:'Short version',since:key(today),
+    identity:'',intention:{action:'',time:'',place:''},stack:{after:'',will:''},twoMin:'',obvious:'',attractive:'',easy:'',satisfying:'',sub:'Every day'};
+}
+function tplFreq(t){return t.avoid?'Avoid, checked each night':freqLabel({kind:t.kind||'daily',target:t.target,days:t.days})}
+function defaultState(){
+  return {v:1,start:key(today),updated:0,onboarded:false,habits:[],log:{},scorecard:[],
+    contract:{commit:'',consequence:'',partner:'',signed:''},reviews:{}};
+}
+function sampleState(){
+  var s=defaultState(),start=addDays(today,-27),seed=7;
+  var rnd=function(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+  s.start=key(start);s.onboarded=true;s.sample=true;
+  s.habits=['walk','read','workout','nofried','sleep'].map(function(id){var h=mkHabit(TPL[id]);h.since=s.start;return h});
+  var put=function(d,id,v){var k=key(d);s.log[k]=s.log[k]||{};s.log[k][id]=v};
+  for(var d=start;d<today;d=addDays(d,1)){
+    var left=diffDays(today,d);
+    s.habits.forEach(function(h){
+      var r=rnd();
+      if(h.id==='workout'){if((h.days||[]).indexOf(dow(d))>=0&&r<0.75)put(d,h.id,'full');return}
+      if(h.id==='nofried'){if(r<0.8)put(d,h.id,'full');else if(r<0.92)put(d,h.id,'slip');return}
+      if(r<0.72)put(d,h.id,'full');else if(r<0.82)put(d,h.id,'mini');
+    });
+    if(left<=6) put(d,'walk','full');
+  }
+  var y=key(addDays(today,-1));if(s.log[y])delete s.log[y].sleep;
+  put(addDays(today,-3),'nofried','slip');
+  return s;
+}
+
 var LAWS_GOOD=['Law 1. Make it obvious','Law 2. Make it attractive','Law 3. Make it easy','Law 4. Make it satisfying'];
 var LAWS_AVOID=['Invert Law 1. Make it invisible','Invert Law 2. Make it unattractive','Invert Law 3. Make it difficult','Invert Law 4. Make it unsatisfying'];
 var LAW_KEYS=['obvious','attractive','easy','satisfying'];
@@ -307,7 +313,8 @@ function migrate(s){
   if(!s||typeof s!=='object') return d;
   s.log=s.log||{}; s.reviews=s.reviews||{}; s.contract=s.contract||d.contract; s.scorecard=s.scorecard||d.scorecard;
   s.start=s.start||d.start;
-  if(!Array.isArray(s.habits)||!s.habits.length) s.habits=d.habits;
+  if(!Array.isArray(s.habits)) s.habits=[];
+  if(s.habits.length&&s.onboarded===undefined) s.onboarded=true;
   return s;
 }
 state=migrate(loadLocal());
@@ -343,8 +350,13 @@ function initStore(){
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function val(h,k){var d=state.log[k];return d?d[h.id]:undefined}
 function isDone(h,k){var v=val(h,k);return v==='full'||v==='mini'}
-function scheduled(h,d){return h.kind==='weekday'?dow(d)<5:true}
+function scheduled(h,d){
+  if(h.kind==='weekday') return dow(d)<5;
+  if(h.kind==='days') return (h.days||[]).indexOf(dow(d))>=0;
+  return true;
+}
 function startD(){return parse(state.start)}
+function habStart(h){var a=startD(),b=h&&h.since?parse(h.since):a;return b>a?b:a}
 function habitById(id){return state.habits.find(function(h){return h.id===id})}
 function weekCount(h,ws){var c=0;for(var i=0;i<7;i++){if(val(h,key(addDays(ws,i)))==='full')c++}return c}
 function votesFor(h){var c=0;Object.keys(state.log).forEach(function(k){if(isDone(h,k))c++});return c}
@@ -352,7 +364,7 @@ function totalVotes(){return state.habits.reduce(function(a,h){return a+votesFor
 function setPath(o,p,v){var a=p.split('.');for(var i=0;i<a.length-1;i++){o=o[a[i]]=o[a[i]]||{}}o[a[a.length-1]]=v}
 
 function streak(h){
-  var n=0,d=new Date(today),s=startD(),tk=key(today);
+  var n=0,d=new Date(today),s=habStart(h),tk=key(today);
   while(d>=s){
     var k=key(d),done=isDone(h,k);
     if(done) n++;
@@ -364,7 +376,7 @@ function streak(h){
   return n;
 }
 function longest(h){
-  var best=0,run=0,d=startD(),tk=key(today);
+  var best=0,run=0,d=habStart(h),tk=key(today);
   while(d<=today){
     var k=key(d),done=isDone(h,k);
     if(done){run++;if(run>best)best=run}
@@ -376,7 +388,7 @@ function longest(h){
   return best;
 }
 function weeklyStreak(h){
-  var ws=weekStart(today),n=0,sw=weekStart(startD());
+  var ws=weekStart(today),n=0,sw=weekStart(habStart(h));
   if(weekCount(h,ws)>=h.target) n++;
   ws=addDays(ws,-7);
   while(ws>=sw){ if(weekCount(h,ws)>=h.target){n++;ws=addDays(ws,-7)} else break; }
@@ -394,7 +406,7 @@ function dayStatus(d){
   return {due:due.length,done:done};
 }
 function consistency(h,days){
-  var s=startD(),from=addDays(today,-(days-1)); if(from<s) from=s;
+  var s=habStart(h),from=addDays(today,-(days-1)); if(from<s) from=s;
   var sched=0,done=0,d=from,tk=key(today);
   while(d<=today){
     if(scheduled(h,d)){
@@ -421,6 +433,10 @@ function tally(n){
 
 /* ---------- views ---------- */
 function vToday(){
+  if(!state.habits.length){
+    return '<div class="dayhead"><h2>Today</h2></div><div class="panel"><h3>No habits yet</h3><p class="small muted" style="margin:6px 0 0">Pick a few starter habits, or add your own. One to three is plenty to begin.</p>'+
+      '<div class="acts"><button class="btn solid" data-a="wzopen">Browse starter habits</button><button class="btn" data-a="goadd">Add my own habit</button></div></div>';
+  }
   var sd=parse(sel),isToday=sel===key(today),s=startD();
   var st=dayStatus(sd),pct=st.due?st.done/st.due:0,C=2*Math.PI*36;
   var title=st.due===0?'Rest day':(st.done>=st.due?'All votes cast':(st.due-st.done)+' to go');
@@ -433,7 +449,7 @@ function vToday(){
     '<span><strong class="num">'+votes+'</strong> '+(votes===1?'vote':'votes')+' cast for the person you are becoming'+(votes?'':'. Cast the first one today.')+(votes>60?' (tally shows the first 60)':'')+'</span></div></section>';
 
   var le=state.lastExport?new Date(state.lastExport).getTime():0;
-  if(votes>=10&&Date.now()-le>21*86400000){
+  if(votes>=10&&!state.sample&&Date.now()-le>21*86400000){
     html+='<div class="note info" style="margin-top:10px">Your data lives only on this device. <button class="btn ghost" style="width:100%;margin-top:8px" data-a="tab" data-t="app">Back it up</button></div>';
   }
   /* day strip: last 7 days */
@@ -457,7 +473,7 @@ function vToday(){
 }
 
 function card(h,sd){
-  var k=key(sd),v=val(h,k),isToday=k===key(today),s=startD();
+  var k=key(sd),v=val(h,k),isToday=k===key(today),s=habStart(h);
   var cls=v==='full'?'s-full':v==='mini'?'s-mini':v==='slip'?'s-slip':'';
   var out='<article class="card '+cls+'" aria-label="'+esc(h.name)+'">';
   var chip='',alertHtml='';
@@ -493,7 +509,7 @@ function card(h,sd){
       }
     }
     out+=alertHtml;
-    if(h.kind==='weekday'&&!scheduled(h,sd)) out+='<div class="note">Weekend. Not a commute day, so it does not break your streak.</div>';
+    if(!scheduled(h,sd)) out+='<div class="note">Off day. Not scheduled today, so it will not break your streak.</div>';
     if(h.miniOK&&h.twoMin) out+='<p class="starter"><b>Two-minute version:</b> '+esc(h.twoMin)+'</p>';
     if(h.avoid){
       out+='<div class="acts two"><button class="btn" data-a="set" data-id="'+h.id+'" data-v="full" aria-pressed="'+(v==='full')+'">'+(v==='full'?'Stayed clear ✓':'Stayed clear')+'</button><button class="btn slip" data-a="set" data-id="'+h.id+'" data-v="slip" aria-pressed="'+(v==='slip')+'">Slipped</button></div>';
@@ -513,19 +529,124 @@ function card(h,sd){
   }
   return out+'</article>';
 }
+function dayList(days){
+  var n=(days||[]).slice().sort(function(a,b){return a-b}).map(function(d){return DAYS[d]});
+  if(!n.length) return 'chosen day';
+  return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0];
+}
 function freqLabel(h){
   if(h.kind==='weekday') return 'Every weekday, Mon to Fri';
+  if(h.kind==='days') return 'Every '+dayList(h.days);
   if(h.kind==='weekly') return h.target===1?'Once a week':(h.target===2?'Twice a week':h.target+' times a week');
   return 'Every day';
 }
-function stepper(act,id,n){
-  return '<div class="stepper"><button class="chip" data-a="'+act+'" '+(id?'data-id="'+id+'" ':'')+'data-d="-1" aria-label="Fewer times a week">−</button><b class="num">'+n+'</b><span>'+(n===1?'time':'times')+' a week</span><button class="chip" data-a="'+act+'" '+(id?'data-id="'+id+'" ':'')+'data-d="1" aria-label="More times a week">+</button></div>';
+/* ---------- frequency control (shared by add form, plan tab, setup) ---------- */
+var FKINDS=[['daily','Every day'],['weekday','Weekdays'],['days','Specific days'],['weekly','Times a week']];
+function fres(w){
+  if(w==='draft') return draft;
+  var m=/^wz(\d+)$/.exec(w||'');
+  if(m) return wiz&&wiz.items[Number(m[1])];
+  return habitById(w);
 }
-function dayChips(act,id,days){
-  return '<div class="chips">'+DAYS.map(function(d,i){return '<button class="chip" data-a="'+act+'" '+(id?'data-id="'+id+'" ':'')+'data-d="'+i+'" aria-pressed="'+((days||[]).indexOf(i)>=0)+'">'+d+'</button>'}).join('')+'</div>';
+function freqCtl(o,w){
+  var h='<div class="chips">'+FKINDS.map(function(x){return '<button class="chip wide" data-a="fk" data-w="'+w+'" data-k="'+x[0]+'" aria-pressed="'+(o.kind===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+  if(o.kind==='weekly'){
+    var n=o.target||2;
+    h+='<div class="stepper"><button class="chip" data-a="ft" data-w="'+w+'" data-d="-1" aria-label="Fewer times a week">−</button><b class="num">'+n+'</b><span>'+(n===1?'time':'times')+' a week</span><button class="chip" data-a="ft" data-w="'+w+'" data-d="1" aria-label="More times a week">+</button></div>';
+  }
+  if(o.kind==='weekly'||o.kind==='days'){
+    h+='<div style="margin-top:10px"><label class="small muted" style="display:block;margin-bottom:4px">'+(o.kind==='days'?'Which days?':'Planned days <small>optional, pick '+(o.target||2)+'. Fixed days make it obvious.</small>')+'</label><div class="chips">'+
+      DAYS.map(function(d,i){return '<button class="chip" data-a="fd" data-w="'+w+'" data-d="'+i+'" aria-pressed="'+((o.days||[]).indexOf(i)>=0)+'">'+d+'</button>'}).join('')+'</div></div>';
+  }
+  return h;
 }
+function fchanged(w,o){
+  if(w==='draft'||/^wz/.test(w)){view();return}
+  o.sub=freqLabel(o);o.touched=true;save();view();
+}
+
+/* ---------- setup wizard ---------- */
+var wiz=null, skipWelcome=false, sampArm=false;
+function newWiz(mode){return {mode:mode,step:1,picks:{},customs:[],items:[],cache:{},cname:'',err:''}}
+function needsWelcome(){return !skipWelcome&&!state.onboarded&&!state.habits.length&&!Object.keys(state.log).length}
+function wizCount(){return Object.keys(wiz.picks).filter(function(k){return wiz.picks[k]}).length+wiz.customs.length}
+function wizBuild(){
+  var items=[];
+  PACKS.forEach(function(p){p.items.forEach(function(t){
+    if(!wiz.picks[t.id]) return;
+    var it=wiz.cache[t.id]||(wiz.cache[t.id]={id:t.id,name:t.name,kind:t.kind||'daily',target:t.target||2,days:(t.days||[]).slice(),when:t.when,avoid:!!t.avoid});
+    items.push(it);
+  })});
+  wiz.customs.forEach(function(c){items.push(c)});
+  wiz.items=items;
+}
+function vWizard(){
+  var h='';
+  if(wiz.step===1){
+    h+='<section class="panel" style="margin-top:6px"><h1 style="font-size:26px;margin:0 0 6px">Habit Stack Tracker</h1>'+
+      '<p style="margin:0 0 10px">Build small habits and watch them add up. Tick off what you did each day, see your streaks, and review your week.</p>'+
+      '<p class="small muted" style="margin:0 0 10px">Inspired by the ideas in the book Atomic Habits. This is an independent app and is not official or endorsed.</p>'+
+      '<div class="note"><b>Your data stays on your phone.</b> There are no accounts, no analytics and nothing is sent anywhere. Download a backup now and then from the App tab.</div>'+
+      '<div class="acts"><button class="btn solid" data-a="wzstart">Get started</button><button class="btn" data-a="wzsample">Look around with sample data</button>'+
+      (wiz.mode==='add'?'<button class="btn ghost" data-a="wzcancel">Cancel</button>':'<button class="btn ghost" data-a="wzrestore">I already have a backup</button>')+'</div></section>';
+    return h;
+  }
+  if(wiz.step===2){
+    var n=wizCount();
+    h+='<div class="dayhead"><h2>'+(wiz.mode==='add'?'Add starter habits':'Pick your first habits')+'</h2><span class="pill num">'+n+' picked</span></div>';
+    h+='<p class="muted small" style="margin:0 2px 10px">Start small. One to three habits is plenty. You can change or add more any time.</p>';
+    if(n>3) h+='<div class="note info" style="margin-bottom:10px">That is a lot to start with. Habits stick better a few at a time, but it is your call.</div>';
+    PACKS.forEach(function(p){
+      h+='<div class="sec">'+esc(p.name)+'</div><div class="panel"><div class="chips" style="flex-direction:column;align-items:stretch">';
+      p.items.forEach(function(t){
+        var have=wiz.mode==='add'&&habitById(t.id),on=!!wiz.picks[t.id];
+        h+='<button class="chip wide" style="text-align:left;justify-content:space-between;display:flex;align-items:center;gap:8px" data-a="wzpick" data-id="'+t.id+'" aria-pressed="'+on+'" '+(have?'disabled':'')+'><span>'+esc(t.name)+'</span><small style="font-weight:500;opacity:.85">'+(have?'Added':esc(tplFreq(t)))+'</small></button>';
+      });
+      h+='</div></div>';
+    });
+    h+='<div class="sec">Your own</div><div class="panel">';
+    wiz.customs.forEach(function(c,i){h+='<div class="reviewrow"><span>'+esc(c.name)+'</span><button class="chip" data-a="wzrmc" data-i="'+i+'" aria-label="Remove '+esc(c.name)+'">×</button></div>'});
+    h+='<div class="fld"><label for="wz-c">Add your own habit</label><input id="wz-c" data-f="wz:cname" value="'+esc(wiz.cname)+'" placeholder="For example: Call a friend"></div>'+
+      '<div class="acts"><button class="btn" data-a="wzaddc">Add to my list</button></div></div>';
+    if(wiz.err) h+='<div class="formnote" role="alert">'+esc(wiz.err)+'</div>';
+    h+='<div class="acts two"><button class="btn ghost" data-a="'+(wiz.mode==='add'?'wzcancel':'wzback1')+'">'+(wiz.mode==='add'?'Cancel':'Back')+'</button><button class="btn solid" data-a="wzto3">Next</button></div>';
+    if(wiz.mode!=='add') h+='<div class="acts"><button class="btn ghost" data-a="wzskip">Skip, I will add my own later</button></div>';
+    return h;
+  }
+  h+='<div class="dayhead"><h2>How often, and when?</h2></div><p class="muted small" style="margin:0 2px 10px">Adjust each habit to fit your week. You can change this later in the Plan tab.</p>';
+  wiz.items.forEach(function(it,i){
+    h+='<div class="panel"><h3>'+esc(it.name)+'</h3>';
+    if(it.avoid) h+='<p class="small muted" style="margin:6px 0 0">Avoid habits are checked each night: stayed clear, or slipped.</p>';
+    else h+='<div class="fld" style="margin-top:8px"><label>How often?</label>'+freqCtl(it,'wz'+i)+'</div>';
+    h+='<div class="fld" style="margin-top:12px"><label>When does it fit?</label><div class="chips">'+
+      ['Morning','Through the day','Tonight'].map(function(x){return '<button class="chip wide" data-a="wzwhen" data-i="'+i+'" data-v="'+x+'" aria-pressed="'+(it.when===x)+'">'+x+'</button>'}).join('')+'</div></div></div>';
+  });
+  h+='<div class="acts two"><button class="btn ghost" data-a="wzback2">Back</button><button class="btn solid" data-a="wzfinish">Start tracking</button></div>';
+  return h;
+}
+function wizFinish(){
+  var list=wiz.items.map(function(it){
+    var h;
+    if(TPL[it.id]&&!it.custom){
+      var t={};Object.keys(TPL[it.id]).forEach(function(k){t[k]=TPL[it.id][k]});
+      t.kind=it.kind;t.target=it.target;t.days=it.days.slice();t.when=it.when;
+      h=mkHabit(t);
+    }else{
+      h=mkCustom(it.name,it.id);h.kind=it.kind;h.when=it.when;
+      if(it.kind==='weekly'){h.target=it.target;h.days=it.days.slice()}
+      if(it.kind==='days')h.days=it.days.slice();
+      h.sub=freqLabel(h);
+    }
+    return h;
+  });
+  if(wiz.mode==='add'){list.forEach(function(h){state.habits.push(h)})}
+  else{state.habits=list;state.start=key(today)}
+  state.onboarded=true;
+  wiz=null;tab='today';sel=key(today);save();view();window.scrollTo(0,0);
+}
+
 function addForm(){
-  var d=draft,w=d.kind==='weekly',h='<div class="panel" id="addform"><h3>New habit</h3>';
+  var d=draft,h='<div class="panel" id="addform"><h3>New habit</h3>';
   h+='<div class="fld"><label for="nh-name">What is the habit?</label><input id="nh-name" data-f="nh:name" value="'+esc(d.name)+'" placeholder="For example: Meditate, Stretch, No soft drinks"></div>';
   h+='<div class="fld" style="margin-top:12px"><label>Build it or avoid it?</label><div class="chips">'+
     '<button class="chip wide" data-a="dbuild" data-v="0" aria-pressed="'+(!d.avoid)+'">Do it</button>'+
@@ -533,16 +654,10 @@ function addForm(){
   if(d.avoid){
     h+='<p class="small muted" style="margin:10px 0 0">Habits you avoid are checked every night: stayed clear, or slipped.</p>';
   }else{
-    h+='<div class="fld" style="margin-top:12px"><label>How often?</label><div class="chips">'+
-      [['daily','Every day'],['weekday','Weekdays'],['weekly','Times a week']].map(function(x){return '<button class="chip wide" data-a="dkind" data-k="'+x[0]+'" aria-pressed="'+(d.kind===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
-    if(w){
-      h+=stepper('dtgt','',d.target);
-      h+='<div style="margin-top:10px"><label class="small muted" style="display:block;margin-bottom:4px">Planned days (optional, pick '+d.target+')</label>'+dayChips('dday','',d.days)+'</div>';
-    }
-    h+='</div>';
+    h+='<div class="fld" style="margin-top:12px"><label>How often?</label>'+freqCtl(d,'draft')+'</div>';
   }
   h+='<div class="fld" style="margin-top:12px"><label>When does it fit?</label><div class="chips">'+
-    ['Morning','Through the day','Tonight'].map(function(x){return '<button class="chip wide" data-a="dwhen" data-w="'+x+'" aria-pressed="'+(d.when===x)+'">'+x+'</button>'}).join('')+'</div></div>';
+    ['Morning','Through the day','Tonight'].map(function(x){return '<button class="chip wide" data-a="dwhen" data-v="'+x+'" aria-pressed="'+(d.when===x)+'">'+x+'</button>'}).join('')+'</div></div>';
   if(!d.avoid){
     h+='<div class="fld" style="margin-top:12px"><label for="nh-two">Two-minute version <small>optional, shrinks it until it is easy to start</small></label><input id="nh-two" data-f="nh:twoMin" value="'+esc(d.twoMin)+'" placeholder="For example: Sit and breathe for two minutes"></div>';
   }
@@ -552,11 +667,12 @@ function addForm(){
 }
 function planned(h){
   if(h.kind!=='weekly'||!(h.days||[]).length) return '';
-  var n=h.days.slice().sort().map(function(d){return DAYS[d]});
-  return ' · planned '+(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]);
+  return ' · planned '+dayList(h.days);
 }
 
+function emptyPanel(t){return '<div class="dayhead"><h2>'+t+'</h2></div><div class="panel"><p class="small muted" style="margin:0">Nothing to show yet. Add a habit first and this fills in as you tick things off.</p><div class="acts"><button class="btn solid" data-a="wzopen">Browse starter habits</button></div></div>'}
 function vProgress(){
+  if(!state.habits.length) return emptyPanel('Progress');
   var s=startD(),html='';
   var daily=state.habits.filter(function(h){return h.kind!=='weekly'});
   var dn=0,ds=0;daily.forEach(function(h){var c=consistency(h,28);dn+=c.done;ds+=c.sched});
@@ -568,7 +684,7 @@ function vProgress(){
   html+='<div class="tiles"><div class="tile"><b class="num">'+totalVotes()+'</b><span>identity votes cast</span></div>'+
     '<div class="tile"><b class="num">'+(ds?pctAll+'%':'–')+'</b><span>daily habits, last 28 days</span></div>'+
     '<div class="tile"><b class="num">'+best+'</b><span>longest live streak'+(best?' ('+esc(bestName)+')':'')+'</span></div>'+
-    '<div class="tile"><b class="num">'+wd+'/'+wt+'</b><span>swims and rides this week</span></div></div>';
+    '<div class="tile"><b class="num">'+(wt?wd+'/'+wt:'–')+'</b><span>weekly sessions this week</span></div></div>';
 
   html+='<div class="sec">Last four weeks, Monday to Sunday</div>';
   html+='<div class="legend"><span><i class="lg-full"></i>Done</span><span><i class="lg-mini"></i>Partial</span><span><i class="lg-slip"></i>Slipped</span><span><i class="lg-none"></i>Missed</span><span><i class="lg-off"></i>Off day</span></div>';
@@ -578,9 +694,9 @@ function vProgress(){
     var cells='',head='';for(var i=0;i<7;i++)head+='<b>'+DAY1[i]+'</b>';
     for(var n=0;n<28;n++){
       var d=addDays(gs,n),k=key(d),v=val(h,k),c='';
-      if(d>today) c='future'; else if(d<s) c='pre';
+      if(d>today) c='future'; else if(d<habStart(h)) c='pre';
       else if(v==='full') c='full'; else if(v==='mini') c='mini'; else if(v==='slip') c='slip';
-      else if(h.kind==='weekday'&&!scheduled(h,d)) c='off';
+      else if(h.kind!=='weekly'&&!scheduled(h,d)) c='off';
       else if(h.kind==='weekly'&&(h.days||[]).indexOf(dow(d))<0) c='off';
       else c='none';
       if(k===key(today)) c+=' today';
@@ -619,8 +735,9 @@ function field(h,path,label,hint,multi,val0){
    (multi?'<textarea id="'+id+'" data-f="h:'+h.id+':'+path+'" rows="2">'+esc(val0)+'</textarea>':'<input id="'+id+'" data-f="h:'+h.id+':'+path+'" value="'+esc(val0)+'">')+'</div>';
 }
 function vPlan(){
-  var html='<div class="dayhead"><h2>Your plan</h2></div><p class="muted small" style="margin:0 2px 12px">Every habit is written the way the book teaches it. Suggested wording is a starting point. Edit anything so it fits your real day.</p>';
-  html+='<div class="sec">Habits</div>'+(draft?addForm():'<button class="btn solid" style="width:100%;margin-bottom:10px" data-a="addopen">+ Add a habit to track</button>');
+  var html='<div class="dayhead"><h2>Your plan</h2></div><p class="muted small" style="margin:0 2px 12px">Each habit gets a cue, an easy two-minute version and a few ways to make it stick. Anything marked Suggested is a starting point. Edit it so it fits your real day.</p>';
+  html+='<div class="sec">Habits</div>'+(draft?addForm():'<div class="acts two" style="margin:0 0 10px"><button class="btn solid" data-a="addopen">+ Add a habit</button>'+(state.sample?'':'<button class="btn" data-a="wzopen">Browse starters</button>')+'</div>');
+  if(!state.habits.length) html+='<p class="small muted" style="margin:0 2px 10px">No habits yet.</p>';
   state.habits.forEach(function(h){
     var L=h.avoid?LAWS_AVOID:LAWS_GOOD;
     html+='<details class="pl" id="pl-'+h.id+'"><summary><h3>'+esc(h.name)+'</h3>'+(h.touched?'':'<span class="pill">Suggested</span>')+'</summary><div class="body">';
@@ -628,12 +745,7 @@ function vPlan(){
     if(h.avoid){
       html+='<div class="fld"><label>How often</label><div class="small muted">Every day, confirmed each night.</div></div>';
     }else{
-      html+='<div class="fld"><label>How often</label><div class="chips">'+
-        [['daily','Every day'],['weekday','Weekdays'],['weekly','Times a week']].map(function(x){return '<button class="chip wide" data-a="freq" data-id="'+h.id+'" data-k="'+x[0]+'" aria-pressed="'+(h.kind===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
-        (h.kind==='weekly'?stepper('tgt',h.id,h.target||2):'')+'</div>';
-    }
-    if(h.kind==='weekly'){
-      html+='<div class="fld"><label>Planned days <small>Pick '+h.target+'. Fixed days make it obvious.</small></label>'+dayChips('pday',h.id,h.days)+'</div>';
+      html+='<div class="fld"><label>How often</label>'+freqCtl(h,h.id)+'</div>';
     }
     html+='<div><p class="law">Implementation intention</p><div class="fld"><div class="inline">'+
       '<div><label for="i-'+h.id+'-a">I will <small>action</small></label><input id="i-'+h.id+'-a" data-f="h:'+h.id+':intention.action" value="'+esc(h.intention.action)+'"></div>'+
@@ -650,7 +762,7 @@ function vPlan(){
     html+='</div></details>';
   });
 
-  html+='<div class="sec">Habits scorecard</div><div class="panel"><p class="small muted" style="margin:0 0 10px"><b>This list is only for noticing and is not tracked.</b> To track something new, use Add a habit above. List what you do from waking to bedtime. Mark each + (helps), − (hurts) or = (neutral). The aim is to notice, not to change anything yet.</p>';
+  html+='<div class="sec">Habits scorecard</div><div class="panel"><p class="small muted" style="margin:0 0 10px"><b>This list is only for noticing and is not tracked.</b> To track something, use Add a habit above. List what you do from waking to bedtime. Mark each + (helps), − (hurts) or = (neutral). The aim is to notice, not to change anything yet.</p>';
   state.scorecard.forEach(function(r){
     html+='<div class="sc-row"><div class="fld"><input aria-label="Daily behavior" data-f="sc:'+r.id+'" value="'+esc(r.text)+'"></div>'+
       '<div class="seg" role="group" aria-label="Rating">'+
@@ -663,7 +775,7 @@ function vPlan(){
 
   var c=state.contract;
   html+='<div class="sec">Habit contract</div><div class="panel"><p class="small muted" style="margin:0 0 10px">A written promise, a consequence if you break it, and someone who holds you to it.</p>'+
-   '<div class="fld"><label for="ct-commit">My commitment</label><textarea id="ct-commit" data-f="ct:commit" rows="4">'+esc(c.commit)+'</textarea></div>'+
+   '<div class="fld"><label for="ct-commit">My commitment</label><textarea id="ct-commit" data-f="ct:commit" rows="4" placeholder="For example: I will tick off my habits every day, and never miss twice in a row.">'+esc(c.commit)+'</textarea></div>'+
    '<div class="fld" style="margin-top:10px"><label for="ct-cons">If I break it <small>the consequence</small></label><textarea id="ct-cons" data-f="ct:consequence" rows="2" placeholder="For example: I donate to a cause I dislike, or I cover a friend’s coffee for a week.">'+esc(c.consequence)+'</textarea></div>'+
    '<div class="fld" style="margin-top:10px"><label for="ct-partner">Accountability partner</label><input id="ct-partner" data-f="ct:partner" value="'+esc(c.partner)+'" placeholder="Name of someone who will check in on you"></div>'+
    '<div class="acts"><button class="btn" data-a="sign" aria-pressed="'+(!!c.signed)+'">'+(c.signed?'Signed on '+esc(c.signed)+' (tap to unsign)':'Sign the contract')+'</button></div></div>';
@@ -671,8 +783,8 @@ function vPlan(){
 }
 
 function weekStats(ws){
-  var s=startD(),end=addDays(ws,6)>today?today:addDays(ws,6);
-  return state.habits.map(function(h){
+  var end=addDays(ws,6)>today?today:addDays(ws,6);
+  return state.habits.map(function(h){var s=habStart(h);
     if(h.kind==='weekly'){var c=weekCount(h,ws);return {h:h,txt:c+' of '+h.target,ratio:c/h.target,ok:c>=h.target}}
     var done=0,sch=0,slip=0,d=ws<s?s:ws,tk=key(today);
     while(d<=end){
@@ -688,6 +800,7 @@ function weekStats(ws){
   });
 }
 function vReview(){
+  if(!state.habits.length) return emptyPanel('Weekly review');
   var ws=weekStart(today),wk=key(ws),r=state.reviews[wk]||{};
   var st=weekStats(ws),html='<div class="dayhead"><h2>Weekly review</h2><span class="pill">Week of '+ws.getDate()+' '+ws.toLocaleDateString('en-IN',{month:'short'})+'</span></div>';
   html+='<div class="panel">';
@@ -732,18 +845,21 @@ function parseImport(text){
   if(!text||!text.trim()) return {err:'Paste your backup text or choose a backup file first.'};
   try{o=JSON.parse(text)}catch(e){return {err:'That is not valid backup data. Copy the whole text again, or choose the file.'}}
   var s=o&&o.state?o.state:o;
-  if(!s||typeof s!=='object'||!Array.isArray(s.habits)||!s.habits.length||!s.log||typeof s.log!=='object') return {err:'This does not look like an Atomic Habits backup. No habits were found in it.'};
-  var kinds={daily:1,weekday:1,weekly:1},ids={};
+  if(!s||typeof s!=='object'||!Array.isArray(s.habits)||!s.habits.length||!s.log||typeof s.log!=='object') return {err:'This does not look like a Habit Stack backup. No habits were found in it.'};
+  var kinds={daily:1,weekday:1,days:1,weekly:1},ids={},whens={'Morning':1,'Through the day':1,'Tonight':1};
   for(var i=0;i<s.habits.length;i++){
     var h=s.habits[i];
     if(!h||typeof h.id!=='string'||typeof h.name!=='string'||!kinds[h.kind]) return {err:'One of the habits in this backup is damaged, so nothing was imported.'};
     if(ids[h.id]) return {err:'This backup lists the same habit twice, so nothing was imported.'};
     ids[h.id]=1;
     h.intention=h.intention||{action:'',time:'',place:''};h.stack=h.stack||{after:'',will:''};
-    if(h.kind==='weekly'){
-      h.target=Math.max(1,Math.min(7,Math.round(Number(h.target))||2));
+    if(h.kind==='weekly'||h.kind==='days'){
+      if(h.kind==='weekly') h.target=Math.max(1,Math.min(7,Math.round(Number(h.target))||2));
       h.days=Array.isArray(h.days)?h.days.filter(function(d){return d===0||(d>0&&d<7&&Math.floor(d)===d)}):[];
+      if(h.kind==='days'&&!h.days.length) h.days=[0,2,4];
     }
+    if(!whens[h.when]) h.when='Through the day';
+    if(typeof h.since!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(h.since)) delete h.since;
   }
   var clean={},votes=0,okv={full:1,mini:1,slip:1};
   Object.keys(s.log).forEach(function(k){
@@ -761,6 +877,7 @@ function parseImport(text){
 function mergeState(a,b){
   var out=JSON.parse(JSON.stringify(a));
   b.habits.forEach(function(h){if(!out.habits.some(function(x){return x.id===h.id}))out.habits.push(h)});
+  delete out.sample;out.onboarded=true;
   Object.keys(b.log).forEach(function(k){
     out.log[k]=out.log[k]||{};
     Object.keys(b.log[k]).forEach(function(id){if(out.log[k][id]===undefined)out.log[k][id]=b.log[k][id]});
@@ -770,25 +887,28 @@ function mergeState(a,b){
   return out;
 }
 function icsText(){
-  var r=state.remind||{morning:'06:45',evening:'19:15'};
+  var r=state.remind||DEF_REMIND;
   var ic=function(t){return t.replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,')};
   var stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
   var n=new Date(),day=n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate());
   var url=location.href.split('#')[0].split('?')[0];
   function ev(uid,time,title,desc){
     var p=time.split(':');
-    return ['BEGIN:VEVENT','UID:'+uid+'@atomic-habits-tracker','DTSTAMP:'+stamp,'DTSTART:'+day+'T'+pad(p[0])+pad(p[1])+'00','DURATION:PT10M','RRULE:FREQ=DAILY',
+    return ['BEGIN:VEVENT','UID:'+uid+'@habit-stack-tracker','DTSTAMP:'+stamp,'DTSTART:'+day+'T'+pad(p[0])+pad(p[1])+'00','DURATION:PT10M','RRULE:FREQ=DAILY',
       'SUMMARY:'+ic(title),'DESCRIPTION:'+ic(desc+' '+url),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ic(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT'];
   }
-  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Atomic Habits Tracker//EN','CALSCALE:GREGORIAN']
-    .concat(ev('morning',r.morning||'06:45','Habits: morning check','Read, log last night\u2019s fast, and plan today\u2019s sessions.'))
-    .concat(ev('evening',r.evening||'19:15','Habits: evening check-in','Log today, mark any slip, then close the kitchen.'))
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Habit Stack Tracker//EN','CALSCALE:GREGORIAN']
+    .concat(ev('morning',r.morning||DEF_REMIND.morning,'Habits: morning check','Look at today\u2019s habits and pick the first one to do.'))
+    .concat(ev('evening',r.evening||DEF_REMIND.evening,'Habits: evening check-in','Tick off what you did today and note any slip. One slip is data, two is a pattern.'))
     .concat(['END:VCALENDAR']);
   return lines.join('\r\n')+'\r\n';
 }
 function vApp(){
-  var c=state.remind||{morning:'06:45',evening:'19:15'},html='<div class="dayhead"><h2>App and backup</h2></div>';
+  var c=state.remind||DEF_REMIND,html='<div class="dayhead"><h2>App and backup</h2></div>';
   if(appMsg) html+='<div class="msg" role="status">'+esc(appMsg)+'</div>';
+  html+='<div class="panel"><h3>About Habit Stack Tracker</h3><p class="small muted" style="margin:6px 0 0">Inspired by the ideas in the book Atomic Habits. An independent app, not official or endorsed.</p>'+
+    '<div class="note"><b>Privacy.</b> No accounts, no analytics, nothing leaves your device. Your habits live in this browser only.</div>'+
+    '<div class="acts"><a class="btn" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center" href="'+ISSUES+'" target="_blank" rel="noopener">Send feedback or report a problem</a></div></div>';
   html+='<div class="panel"><h3>Install</h3>';
   if(isStandalone()) html+='<div class="note">You are using the installed app.</div>';
   else if(deferredPrompt) html+='<div class="acts" style="margin-top:0"><button class="btn solid" data-a="inst">Install app</button></div>';
@@ -801,7 +921,7 @@ function vApp(){
   html+='<div class="panel"><h3>Back up your data</h3><p class="small muted" style="margin:0 0 10px">Your data lives only on this device. Download a backup now and then, and before you clear browser data or change phones.</p>'+
     '<div class="acts two" style="margin-top:0"><button class="btn solid" data-a="exdl">Download backup</button><button class="btn" data-a="excopy">Copy to clipboard</button></div></div>';
 
-  html+='<div class="panel"><h3>Import data</h3><p class="small muted" style="margin:0 0 10px">Choose a backup file, or paste the text you copied from the Claude version or another backup.</p>'+
+  html+='<div class="panel"><h3>Import data</h3><p class="small muted" style="margin:0 0 10px">Choose a backup file, or paste the text you copied from a backup.</p>'+
     '<div class="fld"><label for="imp-file">Backup file</label><input id="imp-file" type="file" accept=".json,application/json,text/plain"></div>'+
     '<div class="fld" style="margin-top:10px"><label for="imp-text">Or paste backup text</label><textarea id="imp-text" data-f="imp:text" rows="4" placeholder="Paste here">'+esc(pasteText)+'</textarea></div>'+
     '<div class="acts"><button class="btn" data-a="imcheck">Check this data</button></div>';
@@ -826,7 +946,10 @@ function finishImport(msg){save();imp=null;pasteText='';replArm=false;sel=key(to
 function view(){
   var m=document.getElementById('main');
   var openIds=[];document.querySelectorAll('details[open]').forEach(function(d){if(d.id)openIds.push(d.id)});
-  m.innerHTML=({today:vToday,progress:vProgress,plan:vPlan,review:vReview,app:vApp})[tab]();
+  if(!wiz&&needsWelcome()) wiz=newWiz('welcome');
+  document.body.classList.toggle('setup',!!wiz);
+  var banner=(state.sample&&!wiz)?'<div class="note info" style="margin:0 0 10px"><b>Sample data.</b> This is made-up activity so you can look around. <button class="btn ghost" style="width:100%;margin-top:8px" data-a="sampclr">'+(sampArm?'Tap again to clear everything':'Clear sample data and start my own')+'</button></div>':'';
+  m.innerHTML=banner+(wiz?vWizard():({today:vToday,progress:vProgress,plan:vPlan,review:vReview,app:vApp})[tab]());
   openIds.forEach(function(id){var e=document.getElementById(id);if(e)e.open=true});
   document.querySelectorAll('.tab').forEach(function(b){if(b.dataset.t===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   setStatus(statusMsg);
@@ -841,48 +964,77 @@ var actions={
     if(!Object.keys(day).length) delete state.log[sel];
     save();view();
   },
-  pday:function(d){
-    var h=habitById(d.id),i=Number(d.d);h.days=h.days||[];
-    var ix=h.days.indexOf(i);if(ix>=0)h.days.splice(ix,1);else h.days.push(i);
-    h.touched=true;save();view();
+  fk:function(d){
+    var o=fres(d.w);if(!o)return;
+    o.kind=d.k;
+    if(d.k==='weekly'){o.target=o.target||2;o.days=o.days||[]}
+    if(d.k==='days'&&!(o.days&&o.days.length)) o.days=[0,2,4];
+    fchanged(d.w,o);
+  },
+  ft:function(d){
+    var o=fres(d.w);if(!o)return;
+    o.target=Math.max(1,Math.min(7,(o.target||2)+Number(d.d)));
+    fchanged(d.w,o);
+  },
+  fd:function(d){
+    var o=fres(d.w);if(!o)return;
+    var i=Number(d.d);o.days=o.days||[];
+    var ix=o.days.indexOf(i);
+    if(ix>=0){if(o.kind==='days'&&o.days.length<2)return;o.days.splice(ix,1)}else{o.days.push(i);o.days.sort(function(a,b){return a-b})}
+    fchanged(d.w,o);
+  },
+  goadd:function(){tab='plan';actions.addopen()},
+  wzopen:function(){wiz=newWiz('add');wiz.step=2;view();window.scrollTo(0,0)},
+  wzcancel:function(){wiz=null;view()},
+  wzstart:function(){wiz.step=2;view();window.scrollTo(0,0)},
+  wzback1:function(){wiz.step=1;view();window.scrollTo(0,0)},
+  wzback2:function(){wiz.step=2;view();window.scrollTo(0,0)},
+  wzpick:function(d){wiz.picks[d.id]=!wiz.picks[d.id];wiz.err='';view()},
+  wzaddc:function(){
+    var n=(wiz.cname||'').trim();
+    if(!n){wiz.err='Type a habit name first.';view();return}
+    wiz.customs.push({id:'h'+Date.now().toString(36)+wiz.customs.length,name:n,custom:true,kind:'daily',target:2,days:[],when:'Morning',avoid:false});
+    wiz.cname='';wiz.err='';view();
+  },
+  wzrmc:function(d){wiz.customs.splice(Number(d.i),1);view()},
+  wzto3:function(){
+    if(!wizCount()){wiz.err='Pick at least one habit, or choose Skip.';view();return}
+    wizBuild();wiz.step=3;wiz.err='';view();window.scrollTo(0,0);
+  },
+  wzwhen:function(d){wiz.items[Number(d.i)].when=d.v;view()},
+  wzfinish:function(){wizFinish()},
+  wzskip:function(){state.onboarded=true;wiz=null;tab='today';save();view()},
+  wzrestore:function(){skipWelcome=true;wiz=null;tab='app';view();window.scrollTo(0,0)},
+  wzsample:function(){state=sampleState();wiz=null;tab='today';sel=key(today);save();view();window.scrollTo(0,0)},
+  sampclr:function(){
+    if(!sampArm){sampArm=true;view();return}
+    sampArm=false;var r=state.remind;state=defaultState();if(r)state.remind=r;save();
+    wiz=newWiz('welcome');wiz.step=2;view();window.scrollTo(0,0);
   },
   addopen:function(){draft={name:'',avoid:false,kind:'daily',target:2,days:[],when:'Morning',twoMin:'',err:''};view();var e=document.getElementById('nh-name');if(e)e.focus()},
   addcancel:function(){draft=null;view()},
   dbuild:function(d){draft.avoid=d.v==='1';if(draft.avoid)draft.kind='daily';view()},
-  dkind:function(d){draft.kind=d.k;view()},
-  dtgt:function(d){draft.target=Math.max(1,Math.min(7,draft.target+Number(d.d)));view()},
-  dday:function(d){var i=Number(d.d),ix=draft.days.indexOf(i);if(ix>=0)draft.days.splice(ix,1);else draft.days.push(i);view()},
-  dwhen:function(d){draft.when=d.w;view()},
+  dwhen:function(d){draft.when=d.v;view()},
   addsave:function(){
     var name=draft.name.trim();
     if(!name){draft.err='Give the habit a name first.';view();return}
     var kind=draft.avoid?'daily':draft.kind,two=draft.avoid?'':draft.twoMin.trim();
-    var h={id:'h'+Date.now().toString(36),name:name,kind:kind,when:draft.when,avoid:!!draft.avoid,custom:true,touched:true,
+    var h={id:'h'+Date.now().toString(36),name:name,kind:kind,when:draft.when,avoid:!!draft.avoid,custom:true,touched:true,since:key(today),
       miniOK:!draft.avoid&&kind!=='weekly'&&!!two,miniLabel:'2-min version',
       identity:'',intention:{action:'',time:'',place:''},stack:{after:'',will:''},twoMin:two,
       obvious:'',attractive:'',easy:'',satisfying:''};
     if(kind==='weekly'){h.target=draft.target;h.days=draft.days.slice()}
+    if(kind==='days'){h.days=draft.days.length?draft.days.slice():[0,2,4]}
     h.sub=freqLabel(h);
     state.habits.push(h);draft=null;save();view();
     var el=document.getElementById('pl-'+h.id);if(el){el.open=true;el.scrollIntoView({block:'start'})}
-  },
-  freq:function(d){
-    var h=habitById(d.id);if(!h)return;
-    h.kind=d.k;
-    if(d.k==='weekly'){h.target=h.target||2;h.days=h.days||[]}
-    h.sub=freqLabel(h);h.touched=true;save();view();
-  },
-  tgt:function(d){
-    var h=habitById(d.id);if(!h)return;
-    h.target=Math.max(1,Math.min(7,(h.target||2)+Number(d.d)));
-    h.sub=freqLabel(h);h.touched=true;save();view();
   },
   hdel:function(d){
     if(delArm===d.id){state.habits=state.habits.filter(function(x){return x.id!==d.id});delArm=null;save();view()}
     else{delArm=d.id;view()}
   },
   inst:function(){if(!deferredPrompt)return;deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;view()}).catch(function(){})},
-  exdl:function(){state.lastExport=new Date().toISOString();save();download('atomic-habits-backup-'+key(today)+'.json','application/json',JSON.stringify(exportObj(),null,1));appMsg='Backup downloaded. Keep the file somewhere safe.';view()},
+  exdl:function(){state.lastExport=new Date().toISOString();save();download('habit-stack-backup-'+key(today)+'.json','application/json',JSON.stringify(exportObj(),null,1));appMsg='Backup downloaded. Keep the file somewhere safe.';view()},
   excopy:function(){
     state.lastExport=new Date().toISOString();save();
     var txt=JSON.stringify(exportObj(),null,1);
@@ -906,9 +1058,10 @@ document.addEventListener('click',function(e){
 document.addEventListener('input',function(e){
   var t=e.target,f=t.dataset&&t.dataset.f;if(!f)return;
   var p=f.split(':');
+  if(p[0]==='wz'){if(wiz){wiz[p[1]]=t.value;wiz.err=''}return}
   if(p[0]==='nh'){if(draft){draft[p[1]]=t.value;draft.err=''}return}
   if(p[0]==='imp'){pasteText=t.value;return}
-  if(p[0]==='rm'){state.remind=state.remind||{morning:'06:45',evening:'19:15'};if(t.value)state.remind[p[1]]=t.value}
+  if(p[0]==='rm'){state.remind=state.remind||{morning:DEF_REMIND.morning,evening:DEF_REMIND.evening};if(t.value)state.remind[p[1]]=t.value}
   if(p[0]==='h'){var h=habitById(p[1]);if(h){var pp=p.slice(2).join(':');setPath(h,pp,t.value);h.touched=true;if(pp==='twoMin'&&h.custom&&!h.avoid&&h.kind!=='weekly')h.miniOK=!!t.value.trim()}}
   else if(p[0]==='sc'){var r=state.scorecard.find(function(x){return x.id===p[1]});if(r)r.text=t.value}
   else if(p[0]==='ct'){state.contract[p[1]]=t.value}
